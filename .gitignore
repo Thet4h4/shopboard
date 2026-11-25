@@ -88,3 +88,19 @@ sw.*
 
 # Vim swap files
 *.swp
+
+
+# Dependencies
+node_modules/
+
+# Nuxt
+.nuxt/
+dist/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*

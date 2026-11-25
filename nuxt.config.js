@@ -36,8 +36,20 @@ export default {
   ],
 
   // Modules: https://go.nuxtjs.dev/config-modules
-  modules: [],
+  modules: ['@nuxtjs/axios'],
+
+  axios: {
+    baseURL: process.env.API_BASE_URL,
+  },
 
   // Build Configuration: https://go.nuxtjs.dev/config-build
   build: {},
+  
+  publicRuntimeConfig: {
+    apiBase: process.env.API_BASE_URL,
+  },
+
+  privateRuntimeConfig: {
+    apiSecret: process.env.API_SECRET,
+  },
 }
