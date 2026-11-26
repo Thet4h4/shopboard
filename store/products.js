@@ -7,11 +7,21 @@ export const state = () => ({
   skip: 0,
   loading: false,
   error: null,
+  justAdded: false,
 })
 
 export const mutations = {
   SET_PRODUCTS(state, products) {
     state.products = products
+  },
+
+  ADD_PRODUCT(state, product) {
+    state.products.unshift(product)
+    state.total += 1
+    state.justAdded = true
+  },
+  SET_JUST_ADDED(state, value) {
+    state.justAdded = value
   },
 
   SET_TOTAL(state, total) {
@@ -57,5 +67,14 @@ export const actions = {
     } finally {
       commit('SET_LOADING', false)
     }
+  },
+
+  async addProduct({ commit }, product) {
+    const api = createProductsApi(this.$axios)
+    const newProduct = await api.addProduct(product)
+
+    commit('ADD_PRODUCT', newProduct)
+
+    return newProduct
   },
 }

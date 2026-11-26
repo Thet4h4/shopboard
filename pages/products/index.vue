@@ -183,6 +183,11 @@ export default {
   },
 
   created() {
+    if (this.$store.state.products.justAdded) {
+      this.$store.commit('products/SET_JUST_ADDED', false)
+      return
+    }
+
     this.loadProducts()
   },
 
