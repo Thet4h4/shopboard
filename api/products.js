@@ -1,6 +1,8 @@
 export default ($axios) => ({
   getProducts(params = {}) {
-    return $axios.$get('/products', {
+    const endpoint = params.q ? '/products/search' : '/products'
+
+    return $axios.$get(endpoint, {
       params,
     })
   },

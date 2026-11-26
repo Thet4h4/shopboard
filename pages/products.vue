@@ -1,9 +1,15 @@
-
 <template>
   <section class="products-page">
     <div class="page-header">
       <div>
         <h2>Products</h2>
+        <div class="search-box">
+          <input
+            v-model="searchInput"
+            type="search"
+            placeholder="Search products..."
+          />
+        </div>
         <p>Manage and view all your products.</p>
       </div>
     </div>
@@ -19,9 +25,7 @@
       <div class="state-icon error-icon">!</div>
       <h3>Something went wrong</h3>
       <p>{{ error }}</p>
-      <button class="retry-button" @click="loadProducts">
-        Try Again
-      </button>
+      <button class="retry-button" @click="loadProducts">Try Again</button>
     </div>
 
     <!-- Empty State -->
@@ -68,9 +72,7 @@
                 </span>
               </td>
 
-              <td class="price">
-                ${{ product.price.toFixed(2) }}
-              </td>
+              <td class="price">${{ product.price.toFixed(2) }}</td>
 
               <td>
                 <span
@@ -84,6 +86,26 @@
           </tbody>
         </table>
       </div>
+
+      <div v-if="total > 0" class="pagination">
+        <button
+          type="button"
+          :disabled="currentPage <= 1 || loading"
+          @click="changePage(currentPage - 1)"
+        >
+          Previous
+        </button>
+
+        <span> Page {{ currentPage }} of {{ totalPages }} </span>
+
+        <button
+          type="button"
+          :disabled="currentPage >= totalPages || loading"
+          @click="changePage(currentPage + 1)"
+        >
+          Next
+        </button>
+      </div>
     </div>
   </section>
 </template>
@@ -92,7 +114,8 @@
 export default {
   data() {
     return {
-      // Page-specific data will go here later.
+      searchInput: this.$route.query.search || '',
+      searchTimer: null,
     }
   },
 
@@ -104,6 +127,13 @@ export default {
     total() {
       return this.$store.state.products.total
     },
+    currentPage() {
+      return Math.max(1, Number(this.$route.query.page) || 1)
+    },
+
+    totalPages() {
+      return Math.max(1, Math.ceil(this.total / 10))
+    },
 
     loading() {
       return this.$store.state.products.loading
@@ -114,16 +144,77 @@ export default {
     },
   },
 
+  watch: {
+    searchInput(value) {
+      clearTimeout(this.searchTimer)
+
+      this.searchTimer = setTimeout(() => {
+        const currentSearch = this.$route.query.search || ''
+
+        if (value === currentSearch) return
+
+        const query = { ...this.$route.query }
+
+        if (value) {
+          query.search = value
+        } else {
+          delete query.search
+        }
+
+        // Reset pagination when search changes
+        delete query.page
+
+        this.$router.replace({ query }).catch(() => {})
+      }, 500)
+    },
+
+    '$route.query': {
+      deep: true,
+      handler(query) {
+        const routeSearch = query.search || ''
+
+        if (this.searchInput !== routeSearch) {
+          this.searchInput = routeSearch
+        }
+
+        this.loadProducts()
+      },
+    },
+  },
+
   created() {
     this.loadProducts()
   },
 
+  beforeDestroy() {
+    clearTimeout(this.searchTimer)
+  },
+
   methods: {
     loadProducts() {
+      const page = Math.max(1, Number(this.$route.query.page) || 1)
+      const limit = 10
+      const skip = (page - 1) * limit
+      const search = this.$route.query.search || ''
+
       this.$store.dispatch('products/fetchProducts', {
-        limit: 10,
-        skip: 0,
+        limit,
+        skip,
+        ...(search ? { q: search } : {}),
       })
+    },
+
+    changePage(page) {
+      if (page < 1 || page > this.totalPages) return
+
+      this.$router
+        .push({
+          query: {
+            ...this.$route.query,
+            page: page === 1 ? undefined : String(page),
+          },
+        })
+        .catch(() => {})
     },
   },
 }
@@ -331,6 +422,79 @@ tbody tr:hover {
 
 .retry-button:hover {
   background: #4338ca;
+}
+
+.search-box {
+  width: 100%;
+  max-width: 320px;
+}
+
+.search-box input {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  outline: none;
+  background: #ffffff;
+  color: #111827;
+  transition: border-color 0.2s ease;
+}
+
+.search-box input:focus {
+  border-color: #6366f1;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.pagination span {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.pagination button {
+  min-width: 90px;
+  padding: 9px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.pagination button:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .pagination {
+    padding: 16px;
+    gap: 8px;
+  }
+
+  .pagination button {
+    min-width: 75px;
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  .search-box {
+    max-width: 100%;
+  }
 }
 
 @media (max-width: 768px) {
