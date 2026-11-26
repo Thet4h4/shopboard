@@ -83,7 +83,7 @@ export default {
           password: this.password,
         })
 
-        this.success = 'Login successful!'
+        this.$router.push('/dashboard')
 
       } catch (error) {
         this.error =
